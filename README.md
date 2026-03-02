@@ -15,10 +15,10 @@ A modern full-stack **SaaS-style Job Portal** built with Django and React.
 
 ## 🎯 Features
 
-**Candidate** — Browse jobs, search/filter, apply with resume, track applications, manage profile
+**Candidate** — Browse jobs, search/filter, apply with resume, track applications, manage profile.
 
-**Recruiter** — Post jobs, manage companies, view applicants, accept/reject applications, dashboard with stats
+**Recruiter** — Post jobs, manage companies, view applicants, accept/reject applications, dashboard with stats.
 
-**Admin** — Platform analytics with charts, manage all users, manage all jobs
+**Admin** — Platform analytics with charts, manage all users, manage all jobs.
 
-**UI** — Glassmorphism design, dark/light mode, animations, skeleton loading, responsive mobile-first layout
+**UI** — Glassmorphism design, dark/light mode, animations, skeleton loading, responsive mobile-first layout.
