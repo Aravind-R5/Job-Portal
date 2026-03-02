@@ -1,0 +1,193 @@
+import { useState, useEffect } from 'react';
+import api from '../../api/axios';
+import toast from 'react-hot-toast';
+import Modal from '../../components/ui/Modal';
+import { HiBuildingOffice2, HiPlusCircle, HiPencil, HiTrash } from 'react-icons/hi2';
+
+export default function ManageCompanies() {
+    const [companies, setCompanies] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [showModal, setShowModal] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [editId, setEditId] = useState(null);
+    const [form, setForm] = useState({
+        name: '', description: '', website: '', location: '',
+        industry: '', size: '', founded: '',
+    });
+
+    const fetchCompanies = async () => {
+        try {
+            const res = await api.get('/jobs/companies/');
+            setCompanies(res.data.results || res.data);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => { fetchCompanies(); }, []);
+
+    const openCreate = () => {
+        setEditId(null);
+        setForm({ name: '', description: '', website: '', location: '', industry: '', size: '', founded: '' });
+        setShowModal(true);
+    };
+
+    const openEdit = (company) => {
+        setEditId(company.id);
+        setForm({
+            name: company.name, description: company.description || '',
+            website: company.website || '', location: company.location || '',
+            industry: company.industry || '', size: company.size || '',
+            founded: company.founded || '',
+        });
+        setShowModal(true);
+    };
+
+    const handleSubmit = async (e) => {
+        e.preventDefault();
+        setSaving(true);
+        try {
+            const data = { ...form };
+            if (!data.founded) delete data.founded;
+            if (editId) {
+                await api.put(`/jobs/companies/${editId}/`, data);
+                toast.success('Company updated!');
+            } else {
+                await api.post('/jobs/companies/', data);
+                toast.success('Company created!');
+            }
+            setShowModal(false);
+            fetchCompanies();
+        } catch (error) {
+            toast.error('Failed to save company');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleDelete = async (id) => {
+        if (!window.confirm('Delete this company? All its jobs will also be deleted.')) return;
+        try {
+            await api.delete(`/jobs/companies/${id}/`);
+            toast.success('Company deleted');
+            fetchCompanies();
+        } catch {
+            toast.error('Failed to delete');
+        }
+    };
+
+    const update = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+
+    return (
+        <div className="page-container">
+            <div className="flex items-center justify-between mb-6">
+                <h1 className="text-3xl font-extrabold">
+                    My <span className="gradient-text">Companies</span>
+                </h1>
+                <button onClick={openCreate} className="btn-primary">
+                    <HiPlusCircle className="w-5 h-5" /> Add Company
+                </button>
+            </div>
+
+            {loading ? (
+                <div className="grid sm:grid-cols-2 gap-4">
+                    {Array.from({ length: 2 }).map((_, i) => (
+                        <div key={i} className="glass-card p-6">
+                            <div className="skeleton h-6 w-48 mb-2" />
+                            <div className="skeleton h-4 w-32" />
+                        </div>
+                    ))}
+                </div>
+            ) : companies.length === 0 ? (
+                <div className="glass-card p-12 text-center">
+                    <HiBuildingOffice2 className="w-12 h-12 text-surface-300 mx-auto mb-4" />
+                    <p className="text-lg font-semibold mb-2">No companies yet</p>
+                    <p className="text-surface-500 text-sm mb-4">Create a company to start posting jobs</p>
+                    <button onClick={openCreate} className="btn-primary">Create Company</button>
+                </div>
+            ) : (
+                <div className="grid sm:grid-cols-2 gap-4">
+                    {companies.map((company) => (
+                        <div key={company.id} className="glass-card-hover p-6">
+                            <div className="flex items-start justify-between">
+                                <div className="flex items-center gap-3">
+                                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-100 to-accent-100 dark:from-primary-900/30 dark:to-accent-900/30 flex items-center justify-center">
+                                        <HiBuildingOffice2 className="w-6 h-6 text-primary-500" />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold">{company.name}</h3>
+                                        <p className="text-sm text-surface-500">{company.industry} • {company.location}</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-1">
+                                    <button onClick={() => openEdit(company)} className="p-2 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800">
+                                        <HiPencil className="w-4 h-4 text-surface-500" />
+                                    </button>
+                                    <button onClick={() => handleDelete(company.id)} className="p-2 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20">
+                                        <HiTrash className="w-4 h-4 text-red-500" />
+                                    </button>
+                                </div>
+                            </div>
+                            {company.description && (
+                                <p className="text-sm text-surface-500 mt-3 line-clamp-2">{company.description}</p>
+                            )}
+                            <p className="text-xs text-surface-400 mt-2">{company.job_count || 0} active jobs</p>
+                        </div>
+                    ))}
+                </div>
+            )}
+
+            <Modal isOpen={showModal} onClose={() => setShowModal(false)} title={editId ? 'Edit Company' : 'New Company'}>
+                <form onSubmit={handleSubmit} className="space-y-4">
+                    <div>
+                        <label className="input-label">Company Name *</label>
+                        <input type="text" className="input-field" value={form.name} onChange={update('name')} required />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="input-label">Industry</label>
+                            <input type="text" className="input-field" value={form.industry} onChange={update('industry')} />
+                        </div>
+                        <div>
+                            <label className="input-label">Location</label>
+                            <input type="text" className="input-field" value={form.location} onChange={update('location')} />
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div>
+                            <label className="input-label">Size</label>
+                            <select className="input-field" value={form.size} onChange={update('size')}>
+                                <option value="">Select</option>
+                                <option value="1-10">1-10</option>
+                                <option value="11-50">11-50</option>
+                                <option value="51-200">51-200</option>
+                                <option value="201-500">201-500</option>
+                                <option value="501+">501+</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label className="input-label">Founded</label>
+                            <input type="number" className="input-field" value={form.founded} onChange={update('founded')} />
+                        </div>
+                    </div>
+                    <div>
+                        <label className="input-label">Website</label>
+                        <input type="url" className="input-field" value={form.website} onChange={update('website')} />
+                    </div>
+                    <div>
+                        <label className="input-label">Description</label>
+                        <textarea className="input-field h-24 resize-none" value={form.description} onChange={update('description')} />
+                    </div>
+                    <div className="flex justify-end gap-3">
+                        <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">Cancel</button>
+                        <button type="submit" disabled={saving} className="btn-primary">
+                            {saving ? <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : (editId ? 'Update' : 'Create')}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
+        </div>
+    );
+}
