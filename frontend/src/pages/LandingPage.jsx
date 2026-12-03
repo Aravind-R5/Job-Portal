@@ -1,201 +1,240 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useSpatial } from '../context/SpatialContext';
+import { jobService } from '../services';
 import {
-    HiBriefcase, HiMagnifyingGlass, HiRocketLaunch,
-    HiUserGroup, HiChartBar, HiShieldCheck,
-    HiArrowRight, HiSparkles, HiGlobeAlt,
+    HiArrowRight,
+    HiArrowUpRight,
+    HiGlobeAlt,
+    HiMagnifyingGlass,
+    HiMapPin,
 } from 'react-icons/hi2';
-
-const features = [
-    {
-        icon: HiMagnifyingGlass,
-        title: 'Smart Job Search',
-        desc: 'AI-powered search with filters for location, salary, experience, and job type.',
-        color: 'from-primary-500 to-primary-600',
-    },
-    {
-        icon: HiRocketLaunch,
-        title: 'One-Click Apply',
-        desc: 'Upload your resume once and apply to any job instantly with a single click.',
-        color: 'from-accent-500 to-accent-600',
-    },
-    {
-        icon: HiChartBar,
-        title: 'Track Applications',
-        desc: 'Real-time status updates on all your applications in one beautiful dashboard.',
-        color: 'from-emerald-500 to-emerald-600',
-    },
-    {
-        icon: HiUserGroup,
-        title: 'Top Companies',
-        desc: 'Connect with leading companies and startups hiring in your field.',
-        color: 'from-amber-500 to-amber-600',
-    },
-    {
-        icon: HiShieldCheck,
-        title: 'Recruiter Suite',
-        desc: 'Post jobs, manage applicants, and find the best talent effortlessly.',
-        color: 'from-sky-500 to-sky-600',
-    },
-    {
-        icon: HiGlobeAlt,
-        title: 'Remote First',
-        desc: 'Find remote opportunities from companies worldwide.',
-        color: 'from-rose-500 to-rose-600',
-    },
-];
-
-const stats = [
-    { value: '10K+', label: 'Active Jobs' },
-    { value: '5K+', label: 'Companies' },
-    { value: '50K+', label: 'Candidates' },
-    { value: '95%', label: 'Success Rate' },
-];
 
 export default function LandingPage() {
     const { isAuthenticated, user } = useAuth();
+    const { setSpatialJobs, setHoveredJobId } = useSpatial();
+    const [featuredJobs, setFeaturedJobs] = useState([]);
+    const [quickQuery, setQuickQuery] = useState('');
+    const navigate = useNavigate();
 
-    const dashboardLink = user?.role === 'admin' ? '/admin'
-        : user?.role === 'recruiter' ? '/recruiter'
-            : '/jobs';
+    useEffect(() => {
+        let cancelled = false;
+        const loadPreview = async () => {
+            try {
+                const data = await jobService.getJobs({ page: 1 });
+                const list = Array.isArray(data) ? data : data.results || [];
+                if (!cancelled) {
+                    setFeaturedJobs(list.slice(0, 4));
+                    setSpatialJobs(list);
+                }
+            } catch {
+                // Non-blocking on landing page
+            }
+        };
+        loadPreview();
+        return () => {
+            cancelled = true;
+            setHoveredJobId(null);
+        };
+    }, [setSpatialJobs, setHoveredJobId]);
+
+    const dashboardLink =
+        user?.role === 'admin' ? '/admin' : user?.role === 'recruiter' ? '/recruiter' : '/jobs';
+
+    const handleQuickSearch = (e) => {
+        e.preventDefault();
+        const q = quickQuery.trim();
+        navigate(q ? `/jobs?search=${encodeURIComponent(q)}` : '/jobs');
+    };
 
     return (
-        <div className="min-h-screen">
-            {/* Hero Section */}
-            <section className="relative overflow-hidden">
-                {/* Background gradient */}
-                <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-accent-50 dark:from-surface-900 dark:via-surface-900 dark:to-primary-900/20" />
-                <div className="absolute top-20 left-10 w-72 h-72 bg-primary-400/10 rounded-full blur-3xl" />
-                <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent-400/10 rounded-full blur-3xl" />
-
-                <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
-                    <div className="grid lg:grid-cols-2 gap-12 items-center">
-                        {/* Left: Text Content */}
-                        <div className="text-center lg:text-left">
-                            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 text-sm font-semibold mb-6 animate-fade-in">
-                                <HiSparkles className="w-4 h-4" />
-                                The #1 Modern Job Portal Platform
-                            </div>
-
-                            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-extrabold tracking-tight mb-6 animate-slide-up">
-                                Find Your{' '}
-                                <span className="gradient-text">Dream Job</span>
-                                <br />
-                                Build Your Future
-                            </h1>
-
-                            <p className="text-lg sm:text-xl text-surface-500 dark:text-surface-400 max-w-2xl mx-auto lg:mx-0 mb-10 animate-slide-up" style={{ animationDelay: '0.1s' }}>
-                                Connect with top companies, discover amazing opportunities, and take the next step in your career journey with WorkNest.
-                            </p>
-
-                            <div className="flex flex-col sm:flex-row items-center lg:items-start justify-center lg:justify-start gap-4 animate-slide-up" style={{ animationDelay: '0.2s' }}>
-                                {isAuthenticated ? (
-                                    <Link to={dashboardLink} className="btn-primary text-base px-8 py-3">
-                                        Go to Dashboard
-                                        <HiArrowRight className="w-5 h-5" />
-                                    </Link>
-                                ) : (
-                                    <>
-                                        <Link to="/register" className="btn-primary text-base px-8 py-3">
-                                            Get Started Free
-                                            <HiArrowRight className="w-5 h-5" />
-                                        </Link>
-                                        <Link to="/jobs" className="btn-secondary text-base px-8 py-3">
-                                            Browse Jobs
-                                        </Link>
-                                    </>
-                                )}
-                            </div>
+        <div className="relative min-h-screen pt-24 pb-16">
+            {/* Hero Section — Asymmetric Editorial Left + Open 3D Isometric Diorama Right */}
+            <section className="w-full px-4 sm:px-6 lg:px-10 pt-6 pb-14">
+                <div className="grid lg:grid-cols-12 gap-8 items-center min-h-[calc(100vh-12rem)]">
+                    {/* Left Editorial Block */}
+                    <div className="lg:col-span-5 glass-card p-8 sm:p-10 animate-slide-up">
+                        <div className="inline-block border-2 border-primary-600 px-3.5 py-1 text-primary-600 font-display font-bold text-sm tracking-wide mb-5">
+                            Global Talent &amp; Hiring Platform
                         </div>
 
-                        {/* Right: Hero Illustration */}
-                        <div className="hidden lg:block animate-fade-in" style={{ animationDelay: '0.3s' }}>
-                            <div className="relative">
-                                <div className="absolute -inset-4 bg-gradient-to-r from-primary-500/20 to-accent-500/20 rounded-3xl blur-2xl" />
-                                <img
-                                    src="/images/hero-illustration.png"
-                                    alt="Professional working on career opportunities"
-                                    className="relative w-full max-w-lg mx-auto drop-shadow-2xl rounded-2xl"
+                        <h1 className="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-primary-600 leading-[1.04] mb-5">
+                            Finding{' '}
+                            <span className="text-surface-900 block">Opportunities</span>
+                        </h1>
+
+                        <p className="text-surface-700 text-base leading-relaxed mb-7">
+                            Explore verified openings across engineering, design, product, and operations—mapped interactively so candidates and recruiters connect faster.
+                        </p>
+
+                        {/* Interactive Search Bar */}
+                        <form onSubmit={handleQuickSearch} className="flex gap-2 mb-6">
+                            <div className="relative flex-1">
+                                <HiMagnifyingGlass className="w-5 h-5 text-surface-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                                <input
+                                    type="text"
+                                    value={quickQuery}
+                                    onChange={(e) => setQuickQuery(e.target.value)}
+                                    placeholder="Search job title, skill, or city..."
+                                    className="input-field pl-11 py-3"
                                 />
                             </div>
+                            <button type="submit" className="btn-primary px-5">
+                                Search
+                            </button>
+                        </form>
+
+                        <div className="flex flex-wrap items-center gap-3 mb-8">
+                            <Link to="/3d-preview" className="btn-accent rounded-full px-6 py-3">
+                                <HiGlobeAlt className="w-5 h-5" />
+                                Explore 3D Map
+                            </Link>
+
+                            {isAuthenticated ? (
+                                <Link to={dashboardLink} className="btn-secondary rounded-full px-6 py-3">
+                                    Open Dashboard
+                                    <HiArrowRight className="w-4 h-4" />
+                                </Link>
+                            ) : (
+                                <Link to="/jobs" className="btn-secondary rounded-full px-6 py-3">
+                                    Browse All Jobs
+                                    <HiArrowRight className="w-4 h-4" />
+                                </Link>
+                            )}
+                        </div>
+
+                        {/* Numbered Editorial Note (Inspired by Reference 1) */}
+                        <div className="flex items-start gap-4 pt-6 border-t border-slate-200">
+                            <span className="font-display text-3xl font-extrabold text-rose-300 leading-none">
+                                01
+                            </span>
+                            <p className="text-xs sm:text-sm text-surface-700 leading-relaxed">
+                                Upload your PDF resume once, apply to live roles in seconds, and track every review stage from shortlist to acceptance.
+                            </p>
                         </div>
                     </div>
 
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-20 max-w-3xl mx-auto lg:mx-0 animate-fade-in" style={{ animationDelay: '0.4s' }}>
-                        {stats.map((stat) => (
-                            <div key={stat.label} className="text-center">
-                                <p className="text-3xl font-extrabold gradient-text">{stat.value}</p>
-                                <p className="text-sm text-surface-500 dark:text-surface-400 mt-1">{stat.label}</p>
+                    {/* Right Stage — Transparent over 3D Isometric Talent Map + Callout Badges */}
+                    <div className="lg:col-span-7 flex flex-col justify-between min-h-[420px] lg:min-h-[540px] pointer-events-none">
+                        <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-start sm:items-end justify-end gap-4 pointer-events-auto">
+                            <div className="glass-card px-5 py-4 max-w-xs border-b-4 border-b-primary-500">
+                                <h2 className="font-display text-base font-bold text-primary-600 mb-1">
+                                    Anticipate Needs
+                                </h2>
+                                <p className="text-xs text-surface-700 leading-relaxed">
+                                    Real-time role filtering by experience, location, and work type across verified employers.
+                                </p>
                             </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
+                            <div className="glass-card px-5 py-4 max-w-xs border-b-4 border-b-accent-500">
+                                <h2 className="font-display text-base font-bold text-primary-600 mb-1">
+                                    Direct Hiring Flow
+                                </h2>
+                                <p className="text-xs text-surface-700 leading-relaxed">
+                                    Recruiters publish roles, review resumes, and update applicant statuses instantaneously.
+                                </p>
+                            </div>
+                        </div>
 
-            {/* Features Section */}
-            <section className="py-24 px-4 sm:px-6 lg:px-8 relative">
-                <div className="absolute inset-0 opacity-5 dark:opacity-10" style={{ backgroundImage: 'url(/images/bg-pattern.png)', backgroundSize: 'cover', backgroundPosition: 'center' }} />
-                <div className="max-w-7xl mx-auto">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl sm:text-4xl font-extrabold mb-4">
-                            Everything you need to <span className="gradient-text">succeed</span>
-                        </h2>
-                        <p className="text-surface-500 dark:text-surface-400 max-w-2xl mx-auto">
-                            Powerful features designed to help you find your perfect job or the perfect candidate.
-                        </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {features.map((feature, i) => (
-                            <div
-                                key={feature.title}
-                                className="glass-card-hover p-6 animate-slide-up"
-                                style={{ animationDelay: `${i * 0.1}s` }}
-                            >
-                                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${feature.color} shadow-lg flex items-center justify-center mb-4`}>
-                                    <feature.icon className="w-6 h-6 text-white" />
+                        {/* Live Job Pins Strip Floating at Bottom-Right */}
+                        {featuredJobs.length > 0 && (
+                            <div className="mt-auto pt-8 pointer-events-auto">
+                                <div className="flex items-center justify-between mb-2 px-1">
+                                    <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-surface-700">
+                                        Live Map Positions ({featuredJobs.length})
+                                    </span>
+                                    <Link
+                                        to="/3d-preview"
+                                        className="font-mono text-[11px] font-semibold text-primary-600 hover:underline"
+                                    >
+                                        Interact in 3D →
+                                    </Link>
                                 </div>
-                                <h3 className="text-lg font-bold mb-2">{feature.title}</h3>
-                                <p className="text-sm text-surface-500 dark:text-surface-400">{feature.desc}</p>
+                                <div className="grid sm:grid-cols-2 gap-3">
+                                    {featuredJobs.map((job, idx) => (
+                                        <Link
+                                            key={job.id}
+                                            to={`/jobs/${job.id}`}
+                                            onMouseEnter={() => setHoveredJobId(job.id)}
+                                            onMouseLeave={() => setHoveredJobId(null)}
+                                            className="glass-card-hover px-4 py-3.5 flex items-center justify-between gap-3 group"
+                                        >
+                                            <div className="min-w-0">
+                                                <div className="flex items-center gap-2 font-mono text-[10px] text-surface-600 mb-0.5">
+                                                    <span className="font-bold text-accent-500">
+                                                        #{String(idx + 1).padStart(2, '0')}
+                                                    </span>
+                                                    <span className="truncate">{job.company?.name}</span>
+                                                </div>
+                                                <h3 className="font-display text-sm font-bold text-surface-900 group-hover:text-primary-600 truncate">
+                                                    {job.title}
+                                                </h3>
+                                                <p className="text-[11px] text-surface-600 flex items-center gap-1 mt-0.5">
+                                                    <HiMapPin className="w-3.5 h-3.5 text-accent-500" />
+                                                    {job.location}
+                                                </p>
+                                            </div>
+                                            <HiArrowUpRight className="w-4 h-4 text-surface-500 group-hover:text-primary-600 flex-shrink-0" />
+                                        </Link>
+                                    ))}
+                                </div>
                             </div>
-                        ))}
+                        )}
                     </div>
                 </div>
             </section>
 
-            {/* CTA Section */}
-            <section className="py-20 px-4">
-                <div className="max-w-4xl mx-auto">
-                    <div className="glass-card p-12 text-center relative overflow-hidden">
-                        <div className="absolute inset-0 bg-gradient-to-r from-primary-500/5 to-accent-500/5" />
-                        <div className="relative">
-                            <h2 className="text-3xl font-extrabold mb-4">Ready to get started?</h2>
-                            <p className="text-surface-500 dark:text-surface-400 mb-8 max-w-lg mx-auto">
-                                Join thousands of professionals who&apos;ve found their dream jobs through WorkNest.
+            {/* Interactive Workflow Strip */}
+            <section className="w-full px-4 sm:px-6 lg:px-10 pb-12">
+                <div className="glass-card overflow-hidden">
+                    <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                        <div className="p-7 hover:bg-blue-50/40 transition-colors">
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-blue-100 text-primary-600 font-mono text-xs font-bold mb-3">
+                                01
+                            </span>
+                            <h3 className="font-display text-lg font-bold text-surface-900 mb-1.5">
+                                Interactive Job Discovery
+                            </h3>
+                            <p className="text-sm text-surface-700 leading-relaxed">
+                                Browse standard dossiers or inspect openings directly on our 3D isometric talent map.
                             </p>
-                            {!isAuthenticated && (
-                                <Link to="/register" className="btn-accent text-base px-8 py-3">
-                                    Create Free Account
-                                    <HiArrowRight className="w-5 h-5" />
-                                </Link>
-                            )}
+                        </div>
+                        <div className="p-7 hover:bg-rose-50/40 transition-colors">
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-100 text-accent-600 font-mono text-xs font-bold mb-3">
+                                02
+                            </span>
+                            <h3 className="font-display text-lg font-bold text-surface-900 mb-1.5">
+                                Candidate Pipeline Tracking
+                            </h3>
+                            <p className="text-sm text-surface-700 leading-relaxed">
+                                Follow every submitted application from review and shortlisting through final offer.
+                            </p>
+                        </div>
+                        <div className="p-7 hover:bg-amber-50/40 transition-colors">
+                            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-amber-100 text-amber-700 font-mono text-xs font-bold mb-3">
+                                03
+                            </span>
+                            <h3 className="font-display text-lg font-bold text-surface-900 mb-1.5">
+                                Recruiter &amp; Admin Suites
+                            </h3>
+                            <p className="text-sm text-surface-700 leading-relaxed">
+                                Dedicated workspaces to publish roles, manage companies, triage applicants, and monitor analytics.
+                            </p>
                         </div>
                     </div>
                 </div>
             </section>
 
             {/* Footer */}
-            <footer className="border-t border-surface-200 dark:border-surface-800 py-8 px-4">
-                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-                    <div className="flex items-center gap-1.5">
-                        <img src="/images/logo.svg" alt="WorkNest" className="w-8 h-8" />
-                        <span className="font-bold tracking-wide">
-                            <span className="text-primary-600 dark:text-primary-400">WORK</span>
-                            <span>NEST</span>
+            <footer className="w-full px-4 sm:px-6 lg:px-10">
+                <div className="glass-card px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <HiGlobeAlt className="w-5 h-5 text-primary-500" />
+                        <span className="font-display font-extrabold text-sm text-surface-900">
+                            Work<span className="text-primary-500">Nest</span>
                         </span>
                     </div>
-                    <p className="text-sm text-surface-500">© 2026 WorkNest. All rights reserved.</p>
+                    <p className="text-xs text-surface-600">© 2026 WorkNest. All rights reserved.</p>
                 </div>
             </footer>
         </div>

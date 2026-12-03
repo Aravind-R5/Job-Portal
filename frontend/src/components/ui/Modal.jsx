@@ -12,19 +12,17 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' })
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
-            <div className={`relative ${sizeClasses[size]} w-full glass-card p-0 animate-slide-up`}>
-                {/* Header */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-surface-200 dark:border-surface-700">
-                    <h2 className="text-lg font-bold text-surface-900 dark:text-white">{title}</h2>
+            <div className="absolute inset-0 bg-slate-900/35 backdrop-blur-sm" onClick={onClose} />
+            <div className={`relative ${sizeClasses[size]} w-full rounded-2xl bg-white border border-slate-200 shadow-glass-lg p-0 animate-slide-up`}>
+                <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
+                    <h2 className="font-display text-lg font-bold text-surface-900">{title}</h2>
                     <button
                         onClick={onClose}
-                        className="p-1.5 rounded-lg hover:bg-surface-100 dark:hover:bg-surface-800 transition-colors"
+                        className="p-1.5 rounded-lg text-surface-600 hover:text-surface-900 hover:bg-slate-100 transition-colors"
                     >
                         <HiXMark className="w-5 h-5" />
                     </button>
                 </div>
-                {/* Content */}
                 <div className="p-6">
                     {children}
                 </div>

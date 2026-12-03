@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
-import api from '../api/axios';
+import { authService } from '../services';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext(null);
@@ -9,20 +9,16 @@ export function AuthProvider({ children }) {
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-        const savedUser = localStorage.getItem('user');
-        const savedTokens = localStorage.getItem('tokens');
-        if (savedUser && savedTokens) {
-            setUser(JSON.parse(savedUser));
+        const savedUser = authService.getStoredUser();
+        if (savedUser) {
+            setUser(savedUser);
         }
         setLoading(false);
     }, []);
 
     const login = async (username, password) => {
         try {
-            const res = await api.post('/auth/login/', { username, password });
-            const { user: userData, tokens } = res.data;
-            localStorage.setItem('user', JSON.stringify(userData));
-            localStorage.setItem('tokens', JSON.stringify(tokens));
+            const { user: userData } = await authService.login(username, password);
             setUser(userData);
             toast.success(`Welcome back, ${userData.first_name || userData.username}!`);
             return userData;
@@ -35,10 +31,7 @@ export function AuthProvider({ children }) {
 
     const register = async (data) => {
         try {
-            const res = await api.post('/auth/register/', data);
-            const { user: userData, tokens } = res.data;
-            localStorage.setItem('user', JSON.stringify(userData));
-            localStorage.setItem('tokens', JSON.stringify(tokens));
+            const { user: userData } = await authService.register(data);
             setUser(userData);
             toast.success('Account created successfully!');
             return userData;
@@ -55,14 +48,13 @@ export function AuthProvider({ children }) {
     };
 
     const logout = () => {
-        localStorage.removeItem('user');
-        localStorage.removeItem('tokens');
+        authService.logout();
         setUser(null);
         toast.success('Logged out successfully.');
     };
 
     const updateUser = (userData) => {
-        localStorage.setItem('user', JSON.stringify(userData));
+        authService.updateStoredUser(userData);
         setUser(userData);
     };
 

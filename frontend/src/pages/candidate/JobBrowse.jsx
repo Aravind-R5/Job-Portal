@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
-import api from '../../api/axios';
+import { Link, useSearchParams } from 'react-router-dom';
+import { jobService } from '../../services';
+import { useSpatial } from '../../context/SpatialContext';
 import JobCard from '../../components/ui/JobCard';
 import { CardSkeleton } from '../../components/ui/Skeleton';
-import { HiMagnifyingGlass, HiFunnel, HiXMark } from 'react-icons/hi2';
+import { HiGlobeAlt, HiMagnifyingGlass, HiFunnel, HiXMark } from 'react-icons/hi2';
 
 const jobTypes = [
     { value: '', label: 'All Types' },
@@ -23,26 +25,31 @@ const experienceLevels = [
 ];
 
 export default function JobBrowse() {
+    const [searchParams] = useSearchParams();
+    const { setSpatialJobs, setHoveredJobId } = useSpatial();
     const [jobs, setJobs] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useState(() => searchParams.get('search') || '');
     const [filters, setFilters] = useState({ job_type: '', experience_level: '', location: '' });
     const [showFilters, setShowFilters] = useState(false);
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
 
-    const fetchJobs = async () => {
+    const fetchJobs = async (queryOverride) => {
         setLoading(true);
         try {
-            const params = { page, search };
+            const activeSearch = typeof queryOverride === 'string' ? queryOverride : search;
+            const params = { page, search: activeSearch };
             if (filters.job_type) params.job_type = filters.job_type;
             if (filters.experience_level) params.experience_level = filters.experience_level;
             if (filters.location) params.location = filters.location;
 
-            const res = await api.get('/jobs/', { params });
-            setJobs(res.data.results || res.data);
-            if (res.data.count) {
-                setTotalPages(Math.ceil(res.data.count / 12));
+            const data = await jobService.getJobs(params);
+            const list = data.results || data;
+            setJobs(list);
+            setSpatialJobs(list);
+            if (data.count) {
+                setTotalPages(Math.ceil(data.count / 12));
             }
         } catch (err) {
             console.error('Failed to fetch jobs:', err);
@@ -53,6 +60,7 @@ export default function JobBrowse() {
 
     useEffect(() => {
         fetchJobs();
+        return () => setHoveredJobId(null);
     }, [page, filters]);
 
     const handleSearch = (e) => {
@@ -65,49 +73,59 @@ export default function JobBrowse() {
         setFilters({ job_type: '', experience_level: '', location: '' });
         setSearch('');
         setPage(1);
+        fetchJobs('');
     };
 
     const hasActiveFilters = filters.job_type || filters.experience_level || filters.location || search;
 
     return (
         <div className="page-container">
-            {/* Header */}
-            <div className="mb-8">
-                <h1 className="text-3xl font-extrabold mb-2">
-                    Find Your <span className="gradient-text">Perfect Job</span>
-                </h1>
-                <p className="text-surface-500 dark:text-surface-400">
-                    Discover opportunities that match your skills and aspirations
-                </p>
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+                <div>
+                    <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-primary-600 font-semibold mb-1.5">
+                        Open Opportunities
+                    </p>
+                    <h1 className="font-display text-3xl sm:text-5xl font-extrabold text-surface-900 tracking-tight">
+                        Browse <span className="text-primary-600">Positions</span>
+                    </h1>
+                    <p className="text-surface-600 text-sm mt-2">
+                        Hover any role card to highlight its pin on the 3D map, or open the interactive map view.
+                    </p>
+                </div>
+
+                <Link to="/3d-preview" className="btn-accent rounded-full self-start md:self-auto">
+                    <HiGlobeAlt className="w-5 h-5" />
+                    Interactive 3D Map
+                </Link>
             </div>
 
-            {/* Search & Filter Bar */}
-            <div className="glass-card p-4 mb-6">
+            <div className="glass-card p-4 mb-8">
                 <form onSubmit={handleSearch} className="flex gap-3">
                     <div className="relative flex-1">
-                        <HiMagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-400" />
+                        <HiMagnifyingGlass className="absolute left-3.5 top-1/2 -translate-y-1/2 w-5 h-5 text-surface-500" />
                         <input
                             type="text"
-                            className="input-field pl-10"
+                            className="input-field pl-11"
                             placeholder="Search jobs, skills, companies..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                         />
                     </div>
-                    <button type="submit" className="btn-primary">Search</button>
+                    <button type="submit" className="btn-primary">
+                        Search
+                    </button>
                     <button
                         type="button"
                         onClick={() => setShowFilters(!showFilters)}
-                        className={`btn-secondary ${showFilters ? 'ring-2 ring-primary-500' : ''}`}
+                        className={`btn-secondary ${showFilters ? 'border-primary-500 text-primary-600' : ''}`}
                     >
-                        <HiFunnel className="w-5 h-5" />
+                        <HiFunnel className="w-4 h-4" />
                         <span className="hidden sm:inline">Filters</span>
                     </button>
                 </form>
 
-                {/* Filter Panel */}
                 {showFilters && (
-                    <div className="grid sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-surface-200 dark:border-surface-700 animate-slide-up">
+                    <div className="grid sm:grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-200 animate-slide-up">
                         <div>
                             <label className="input-label">Job Type</label>
                             <select
@@ -116,7 +134,9 @@ export default function JobBrowse() {
                                 onChange={(e) => setFilters({ ...filters, job_type: e.target.value })}
                             >
                                 {jobTypes.map((t) => (
-                                    <option key={t.value} value={t.value}>{t.label}</option>
+                                    <option key={t.value} value={t.value}>
+                                        {t.label}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -128,7 +148,9 @@ export default function JobBrowse() {
                                 onChange={(e) => setFilters({ ...filters, experience_level: e.target.value })}
                             >
                                 {experienceLevels.map((l) => (
-                                    <option key={l.value} value={l.value}>{l.label}</option>
+                                    <option key={l.value} value={l.value}>
+                                        {l.label}
+                                    </option>
                                 ))}
                             </select>
                         </div>
@@ -137,7 +159,7 @@ export default function JobBrowse() {
                             <input
                                 type="text"
                                 className="input-field"
-                                placeholder="e.g. San Francisco"
+                                placeholder="e.g. Bengaluru, Remote"
                                 value={filters.location}
                                 onChange={(e) => setFilters({ ...filters, location: e.target.value })}
                             />
@@ -147,46 +169,51 @@ export default function JobBrowse() {
 
                 {hasActiveFilters && (
                     <div className="mt-3 flex items-center gap-2">
-                        <button onClick={clearFilters} className="text-xs text-primary-600 dark:text-primary-400 font-semibold flex items-center gap-1 hover:underline">
+                        <button
+                            onClick={clearFilters}
+                            className="text-xs font-semibold text-primary-600 flex items-center gap-1 hover:underline"
+                        >
                             <HiXMark className="w-4 h-4" /> Clear all filters
                         </button>
                     </div>
                 )}
             </div>
 
-            {/* Results */}
             {loading ? (
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {Array.from({ length: 6 }).map((_, i) => <CardSkeleton key={i} />)}
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    {Array.from({ length: 8 }).map((_, i) => (
+                        <CardSkeleton key={i} />
+                    ))}
                 </div>
             ) : jobs.length === 0 ? (
                 <div className="glass-card p-12 text-center">
-                    <p className="text-lg font-semibold mb-2">No jobs found</p>
-                    <p className="text-surface-500 dark:text-surface-400">Try adjusting your search or filters</p>
+                    <p className="font-display text-xl font-bold text-surface-900 mb-2">No jobs found</p>
+                    <p className="text-surface-600 text-sm">Try adjusting your search or filters</p>
                 </div>
             ) : (
                 <>
-                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {jobs.map((job) => <JobCard key={job.id} job={job} />)}
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                        {jobs.map((job, idx) => (
+                            <JobCard key={job.id} job={job} index={idx} />
+                        ))}
                     </div>
 
-                    {/* Pagination */}
                     {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-2 mt-8">
+                        <div className="flex items-center justify-center gap-3 mt-10">
                             <button
-                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                onClick={() => setPage((p) => Math.max(1, p - 1))}
                                 disabled={page === 1}
-                                className="btn-secondary text-sm disabled:opacity-50"
+                                className="btn-secondary text-sm disabled:opacity-40"
                             >
                                 Previous
                             </button>
-                            <span className="px-4 py-2 text-sm font-medium">
+                            <span className="px-4 py-2 font-mono text-xs text-surface-700 font-semibold">
                                 Page {page} of {totalPages}
                             </span>
                             <button
-                                onClick={() => setPage(p => Math.min(totalPages, p + 1))}
+                                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                                 disabled={page === totalPages}
-                                className="btn-secondary text-sm disabled:opacity-50"
+                                className="btn-secondary text-sm disabled:opacity-40"
                             >
                                 Next
                             </button>

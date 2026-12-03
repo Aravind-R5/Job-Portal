@@ -1,24 +1,24 @@
 export default function StatsCard({ icon: Icon, label, value, color = 'primary', trend }) {
     const colorMap = {
-        primary: 'from-primary-500 to-primary-600 shadow-primary-500/20',
-        accent: 'from-accent-500 to-accent-600 shadow-accent-500/20',
-        emerald: 'from-emerald-500 to-emerald-600 shadow-emerald-500/20',
-        amber: 'from-amber-500 to-amber-600 shadow-amber-500/20',
-        sky: 'from-sky-500 to-sky-600 shadow-sky-500/20',
-        rose: 'from-rose-500 to-rose-600 shadow-rose-500/20',
+        primary: 'bg-blue-50 text-blue-600 border-blue-200',
+        accent: 'bg-rose-50 text-rose-600 border-rose-200',
+        emerald: 'bg-emerald-50 text-emerald-600 border-emerald-200',
+        amber: 'bg-amber-50 text-amber-600 border-amber-200',
+        sky: 'bg-sky-50 text-sky-600 border-sky-200',
+        rose: 'bg-rose-50 text-rose-600 border-rose-200',
     };
 
     return (
         <div className="stat-card animate-fade-in">
-            <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${colorMap[color]} shadow-lg flex items-center justify-center flex-shrink-0`}>
-                <Icon className="w-6 h-6 text-white" />
+            <div className={`w-12 h-12 rounded-xl border flex items-center justify-center flex-shrink-0 ${colorMap[color] || colorMap.primary}`}>
+                <Icon className="w-6 h-6" />
             </div>
-            <div className="flex-1">
-                <p className="text-sm text-surface-500 dark:text-surface-400 font-medium">{label}</p>
-                <div className="flex items-end gap-2">
-                    <p className="text-2xl font-bold text-surface-900 dark:text-white">{value}</p>
+            <div className="flex-1 min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-surface-600 truncate">{label}</p>
+                <div className="flex items-end gap-2 mt-1">
+                    <p className="font-display text-2xl font-extrabold text-surface-900">{value}</p>
                     {trend && (
-                        <span className={`text-xs font-semibold mb-1 ${trend > 0 ? 'text-emerald-500' : 'text-red-500'}`}>
+                        <span className={`font-mono text-xs font-semibold mb-1 ${trend > 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
                             {trend > 0 ? '+' : ''}{trend}%
                         </span>
                     )}
