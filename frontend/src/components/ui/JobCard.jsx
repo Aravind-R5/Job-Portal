@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
-import { HiMapPin, HiCurrencyDollar, HiClock, HiBriefcase } from 'react-icons/hi2';
+import { HiMapPin, HiCurrencyDollar, HiClock, HiArrowUpRight } from 'react-icons/hi2';
+import { useSpatial } from '../../context/SpatialContext';
 
 const typeColors = {
     full_time: 'badge-primary',
@@ -23,10 +24,10 @@ function formatSalary(min, max) {
         if (n >= 1000) return `₹${(n / 1000).toFixed(0)}K`;
         return `₹${n}`;
     };
-    if (min && max) return `${fmt(min)} - ${fmt(max)} / yr`;
-    if (min) return `From ${fmt(min)} / yr`;
-    if (max) return `Up to ${fmt(max)} / yr`;
-    return 'Not specified';
+    if (min && max) return `${fmt(min)} – ${fmt(max)} / yr`;
+    if (min) return `From ${fmt(min)}`;
+    if (max) return `Up to ${fmt(max)}`;
+    return 'Competitive';
 }
 
 function timeAgo(dateString) {
@@ -40,70 +41,73 @@ function timeAgo(dateString) {
     return date.toLocaleDateString();
 }
 
-export default function JobCard({ job }) {
+export default function JobCard({ job, index = 0 }) {
     const company = job.company || {};
+    const { setHoveredJobId } = useSpatial();
+    const code = String(index + 1).padStart(2, '0');
 
     return (
-        <Link to={`/jobs/${job.id}`} className="block group h-full">
-            <div className="glass-card-hover p-6 h-full flex flex-col">
-                {/* Header */}
-                <div className="flex items-start gap-4 mb-4">
-                    <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-100 to-accent-100 dark:from-primary-900/30 dark:to-accent-900/30 flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform duration-300">
-                        {company.logo ? (
-                            <img src={company.logo} alt={company.name} className="w-8 h-8 rounded-lg object-cover" />
-                        ) : (
-                            <HiBriefcase className="w-6 h-6 text-primary-500" />
-                        )}
+        <Link
+            to={`/jobs/${job.id}`}
+            onMouseEnter={() => setHoveredJobId(job.id)}
+            onMouseLeave={() => setHoveredJobId(null)}
+            className="block group h-full"
+        >
+            <div className="glass-card-hover p-6 h-full flex flex-col justify-between">
+                <div>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2 font-mono text-[11px] text-surface-600">
+                            <span className="font-bold text-primary-600">{code}</span>
+                            <span className="text-slate-300">/</span>
+                            <span className="truncate max-w-[160px] font-medium text-surface-700">
+                                {company.name || 'Company'}
+                            </span>
+                        </div>
+                        <span className={typeColors[job.job_type] || 'badge-primary'}>
+                            {typeLabels[job.job_type] || job.job_type}
+                        </span>
                     </div>
-                    <div className="flex-1 min-w-0">
-                        <h3 className="font-bold text-surface-900 dark:text-white group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors truncate">
+
+                    <div className="flex items-start justify-between gap-3 mb-3">
+                        <h3 className="font-display text-xl font-bold text-surface-900 group-hover:text-primary-600 transition-colors leading-snug">
                             {job.title}
                         </h3>
-                        <p className="text-sm text-surface-500 dark:text-surface-400 truncate">
-                            {company.name || 'Unknown Company'}
-                        </p>
+                        <HiArrowUpRight className="w-5 h-5 text-surface-500 group-hover:text-primary-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all flex-shrink-0 mt-0.5" />
                     </div>
-                    <span className={typeColors[job.job_type] || 'badge-primary'}>
-                        {typeLabels[job.job_type] || job.job_type}
-                    </span>
+
+                    <div className="flex flex-wrap gap-x-4 gap-y-1.5 mb-5 text-xs text-surface-700">
+                        <span className="flex items-center gap-1">
+                            <HiMapPin className="w-4 h-4 text-accent-500" />
+                            {job.location}
+                        </span>
+                        <span className="flex items-center gap-1 font-semibold text-surface-900">
+                            <HiCurrencyDollar className="w-4 h-4 text-emerald-600" />
+                            {formatSalary(job.salary_min, job.salary_max)}
+                        </span>
+                        <span className="flex items-center gap-1 text-surface-600">
+                            <HiClock className="w-4 h-4" />
+                            {timeAgo(job.created_at)}
+                        </span>
+                    </div>
                 </div>
 
-                {/* Details */}
-                <div className="flex flex-wrap gap-3 mb-4 text-sm text-surface-500 dark:text-surface-400">
-                    <span className="flex items-center gap-1">
-                        <HiMapPin className="w-4 h-4" />
-                        {job.location}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <HiCurrencyDollar className="w-4 h-4" />
-                        {formatSalary(job.salary_min, job.salary_max)}
-                    </span>
-                    <span className="flex items-center gap-1">
-                        <HiClock className="w-4 h-4" />
-                        {timeAgo(job.created_at)}
-                    </span>
-                </div>
-
-                {/* Skills — pushed to bottom */}
-                <div className="mt-auto">
-                    {job.skills && (
-                        <div className="flex flex-wrap gap-1.5">
-                            {job.skills.split(',').slice(0, 4).map((skill, i) => (
-                                <span
-                                    key={i}
-                                    className="px-2.5 py-0.5 text-xs font-medium rounded-lg bg-surface-100 dark:bg-surface-700 text-surface-600 dark:text-surface-300"
-                                >
-                                    {skill.trim()}
-                                </span>
-                            ))}
-                            {job.skills.split(',').length > 4 && (
-                                <span className="px-2.5 py-0.5 text-xs font-medium rounded-lg bg-surface-100 dark:bg-surface-700 text-surface-500">
-                                    +{job.skills.split(',').length - 4}
-                                </span>
-                            )}
-                        </div>
-                    )}
-                </div>
+                {job.skills && (
+                    <div className="flex flex-wrap gap-1.5 pt-3 border-t border-slate-200/80">
+                        {job.skills.split(',').slice(0, 4).map((skill, i) => (
+                            <span
+                                key={i}
+                                className="px-2.5 py-0.5 font-mono text-[10px] rounded-md bg-slate-100 border border-slate-200 text-surface-700"
+                            >
+                                {skill.trim()}
+                            </span>
+                        ))}
+                        {job.skills.split(',').length > 4 && (
+                            <span className="px-2.5 py-0.5 font-mono text-[10px] rounded-md bg-slate-100 border border-slate-200 text-surface-600">
+                                +{job.skills.split(',').length - 4}
+                            </span>
+                        )}
+                    </div>
+                )}
             </div>
         </Link>
     );

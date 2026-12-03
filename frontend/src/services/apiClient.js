@@ -1,20 +1,21 @@
 import axios from 'axios';
+import tokenService from './tokenService';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
 
-const api = axios.create({
+const apiClient = axios.create({
     baseURL: API_URL,
     headers: {
         'Content-Type': 'application/json',
     },
 });
 
-// Request interceptor — attach JWT token
-api.interceptors.request.use(
+// Request interceptor — attach JWT access token
+apiClient.interceptors.request.use(
     (config) => {
-        const tokens = JSON.parse(localStorage.getItem('tokens') || '{}');
-        if (tokens.access) {
-            config.headers.Authorization = `Bearer ${tokens.access}`;
+        const accessToken = tokenService.getAccessToken();
+        if (accessToken) {
+            config.headers.Authorization = `Bearer ${accessToken}`;
         }
         return config;
     },
@@ -22,31 +23,30 @@ api.interceptors.request.use(
 );
 
 // Response interceptor — handle 401 & auto-refresh
-api.interceptors.response.use(
+apiClient.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config;
 
-        if (error.response?.status === 401 && !originalRequest._retry) {
+        if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
             originalRequest._retry = true;
 
             try {
-                const tokens = JSON.parse(localStorage.getItem('tokens') || '{}');
-                if (tokens.refresh) {
+                const refreshToken = tokenService.getRefreshToken();
+                if (refreshToken) {
                     const res = await axios.post(`${API_URL}/auth/token/refresh/`, {
-                        refresh: tokens.refresh,
+                        refresh: refreshToken,
                     });
                     const newTokens = {
                         access: res.data.access,
-                        refresh: res.data.refresh || tokens.refresh,
+                        refresh: res.data.refresh || refreshToken,
                     };
-                    localStorage.setItem('tokens', JSON.stringify(newTokens));
+                    tokenService.setTokens(newTokens);
                     originalRequest.headers.Authorization = `Bearer ${newTokens.access}`;
-                    return api(originalRequest);
+                    return apiClient(originalRequest);
                 }
             } catch (refreshError) {
-                localStorage.removeItem('tokens');
-                localStorage.removeItem('user');
+                tokenService.clearSession();
                 window.location.href = '/login';
                 return Promise.reject(refreshError);
             }
@@ -56,4 +56,5 @@ api.interceptors.response.use(
     }
 );
 
-export default api;
+export default apiClient;
+
