@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { jobService } from '../../services';
 import { useSpatial } from '../../context/SpatialContext';
 import JobCard from '../../components/ui/JobCard';
+import RecommendedJobs from '../../components/ai/RecommendedJobs';
 import { CardSkeleton } from '../../components/ui/Skeleton';
 import { HiGlobeAlt, HiMagnifyingGlass, HiFunnel, HiXMark } from 'react-icons/hi2';
 
@@ -98,6 +99,8 @@ export default function JobBrowse() {
                     Interactive 3D Map
                 </Link>
             </div>
+
+            <RecommendedJobs />
 
             <div className="glass-card p-4 mb-8">
                 <form onSubmit={handleSearch} className="flex gap-3">

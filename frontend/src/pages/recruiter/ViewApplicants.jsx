@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { applicationService } from '../../services';
 import toast from 'react-hot-toast';
+import RankedApplicants from '../../components/ai/RankedApplicants';
 import {
     HiCheckCircle,
     HiXCircle,
@@ -98,6 +99,8 @@ export default function ViewApplicants() {
                     </select>
                 </div>
             </div>
+
+            <RankedApplicants jobId={jobId} />
 
             {loading ? (
                 <div className="space-y-4">

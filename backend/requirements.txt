@@ -8,3 +8,8 @@ Pillow==11.1.0
 python-decouple==3.8
 gunicorn==23.0.0
 whitenoise==6.8.2
+chromadb>=0.6.0
+pypdf>=5.0.0
+fastembed>=0.6.0
+# Optional alternative embedding backend (set AI_EMBEDDING_BACKEND=sentence-transformers):
+# sentence-transformers>=3.0.0

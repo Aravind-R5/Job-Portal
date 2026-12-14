@@ -6,4 +6,5 @@ export { default as applicationService } from './applicationService';
 export { default as profileService } from './profileService';
 export { default as companyService } from './companyService';
 export { default as analyticsService } from './analyticsService';
+export { default as aiService } from './aiService';
 

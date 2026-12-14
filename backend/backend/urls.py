@@ -11,6 +11,7 @@ urlpatterns = [
     path('api/auth/', include('accounts.urls')),
     path('api/jobs/', include('jobs.urls')),
     path('api/analytics/', include('analytics.urls')),
+    path('api/ai/', include('ai_matching.urls')),
 ]
 
 if settings.DEBUG:

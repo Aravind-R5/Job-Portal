@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     'accounts',
     'jobs',
     'analytics',
+    'ai_matching',
 ]
 
 # ─── Middleware ────────────────────────────────────────────────────
@@ -135,3 +136,9 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ─── AI Semantic Matching ─────────────────────────────────────────
+AI_MATCHING_ENABLED = config('AI_MATCHING_ENABLED', default=True, cast=bool)
+CHROMA_PATH = config('CHROMA_PATH', default=str(BASE_DIR / 'chroma_db'))
+AI_EMBEDDING_BACKEND = config('AI_EMBEDDING_BACKEND', default='fastembed')
+AI_EMBEDDING_MODEL = config('AI_EMBEDDING_MODEL', default='BAAI/bge-small-en-v1.5')
